@@ -12,7 +12,7 @@ public class DomainException : Exception
 public class InvalidAmountException : DomainException
 {
     public InvalidAmountException(decimal amount)
-        : base($"Amount must be greater than zero and have at most two decimal places. Received: {amount}.")
+        : base($"Amount must be greater than zero, at most {Account.MaxAmount}, and have at most two decimal places. Received: {amount}.")
     {
         Amount = amount;
     }

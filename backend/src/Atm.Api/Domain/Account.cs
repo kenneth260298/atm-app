@@ -6,6 +6,9 @@ namespace Atm.Api.Domain;
 /// </summary>
 public class Account
 {
+    /// <summary>Maximum amount allowed in a single operation, as an ATM would enforce.</summary>
+    public const decimal MaxAmount = 10_000m;
+
     private readonly List<Transaction> _transactions = new();
 
     // Required by EF Core to materialize entities from the database.
@@ -46,22 +49,22 @@ public class Account
     /// <summary>Only the transactions loaded or created in this unit of work.</summary>
     public IReadOnlyCollection<Transaction> Transactions => _transactions;
 
-    public void Deposit(decimal amount)
+    public Transaction Deposit(decimal amount)
     {
         EnsureValidAmount(amount);
 
-        ApplyChange(amount, TransactionType.Deposit, amount, counterpartyAccountId: null);
+        return ApplyChange(amount, TransactionType.Deposit, amount, counterpartyAccountId: null);
     }
 
-    public void Withdraw(decimal amount)
+    public Transaction Withdraw(decimal amount)
     {
         EnsureValidAmount(amount);
         EnsureSufficientFunds(amount);
 
-        ApplyChange(-amount, TransactionType.Withdrawal, amount, counterpartyAccountId: null);
+        return ApplyChange(-amount, TransactionType.Withdrawal, amount, counterpartyAccountId: null);
     }
 
-    public void TransferTo(Account destination, decimal amount)
+    public (Transaction Outgoing, Transaction Incoming) TransferTo(Account destination, decimal amount)
     {
         ArgumentNullException.ThrowIfNull(destination);
 
@@ -75,15 +78,21 @@ public class Account
 
         EnsureSufficientFunds(amount);
 
-        ApplyChange(-amount, TransactionType.TransferOut, amount, destination.Id);
-        destination.ApplyChange(amount, TransactionType.TransferIn, amount, Id);
+        var outgoing = ApplyChange(-amount, TransactionType.TransferOut, amount, destination.Id);
+        var incoming = destination.ApplyChange(amount, TransactionType.TransferIn, amount, Id);
+
+        return (outgoing, incoming);
     }
 
-    private void ApplyChange(decimal balanceDelta, TransactionType type, decimal amount, int? counterpartyAccountId)
+    private Transaction ApplyChange(decimal balanceDelta, TransactionType type, decimal amount, int? counterpartyAccountId)
     {
         Balance += balanceDelta;
         Version++;
-        _transactions.Add(new Transaction(Id, type, amount, Balance, counterpartyAccountId));
+
+        var transaction = new Transaction(Id, type, amount, Balance, counterpartyAccountId);
+        _transactions.Add(transaction);
+
+        return transaction;
     }
 
     private void EnsureSufficientFunds(decimal amount)
@@ -97,7 +106,7 @@ public class Account
     private static void EnsureValidAmount(decimal amount)
     {
         // Money is stored with two decimal places; reject anything finer instead of rounding silently.
-        if (amount <= 0 || decimal.Round(amount, 2) != amount)
+        if (amount <= 0 || amount > MaxAmount || decimal.Round(amount, 2) != amount)
         {
             throw new InvalidAmountException(amount);
         }
