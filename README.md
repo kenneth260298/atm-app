@@ -7,13 +7,21 @@ A web-based ATM for a single user (no authentication) with two accounts, **Check
 - **Tests:** xUnit (domain + service), Vitest (Pinia store)
 - **CI:** GitHub Actions builds and tests both projects on every push and pull request
 
+## Screenshots
+
+![Dashboard with accounts, operation form and activity](docs/screenshots/dashboard.png)
+
+| Error handling | API documentation (Swagger UI) |
+|---|---|
+| ![Insufficient funds error from ProblemDetails](docs/screenshots/error.png) | ![Swagger UI](docs/screenshots/swagger.png) |
+
 ## Getting started
 
 Requirements: .NET 10 SDK, Node.js 24, Docker.
 
 ```bash
 # 1. Database (from the repo root)
-docker compose up -d
+docker compose up -d --wait
 
 # 2. API at http://localhost:5080 (Swagger UI at /swagger)
 #    Migrations and seed data are applied on startup in Development.
