@@ -129,7 +129,8 @@ docker compose up -d
 dotnet build
 dotnet test
 dotnet run --project src/Atm.Api
-dotnet ef migrations add <Name> --project src/Atm.Api --output-dir Data/Migrations
+# The connection string lives in appsettings.Development.json, hence the environment flag
+dotnet ef migrations add <Name> --project src/Atm.Api --output-dir Data/Migrations -- --environment Development
 
 # Frontend (from frontend/)
 npm install
