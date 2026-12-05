@@ -1,6 +1,40 @@
-@Atm.Api_HostAddress = http://localhost:5243
+@baseUrl = http://localhost:5080
 
-GET {{Atm.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### List accounts
+GET {{baseUrl}}/api/accounts
 
-###
+### Transaction history (newest first)
+GET {{baseUrl}}/api/accounts/1/transactions
+
+### Deposit
+POST {{baseUrl}}/api/accounts/1/deposits
+Content-Type: application/json
+
+{ "amount": 100.50 }
+
+### Withdraw
+POST {{baseUrl}}/api/accounts/1/withdrawals
+Content-Type: application/json
+
+{ "amount": 25 }
+
+### Transfer
+POST {{baseUrl}}/api/transfers
+Content-Type: application/json
+
+{ "fromAccountId": 1, "toAccountId": 2, "amount": 50 }
+
+### Error: insufficient funds (422)
+POST {{baseUrl}}/api/accounts/1/withdrawals
+Content-Type: application/json
+
+{ "amount": 9999.99 }
+
+### Error: invalid amount (400)
+POST {{baseUrl}}/api/accounts/1/deposits
+Content-Type: application/json
+
+{ "amount": -5 }
+
+### Error: account not found (404)
+GET {{baseUrl}}/api/accounts/99/transactions
